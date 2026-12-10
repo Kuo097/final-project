@@ -53,6 +53,7 @@ void report(Store*);
 void cart(Store*);
 Carts *findcart(Carts*, char[]);
 void add(Store*);
+void close_cart(Store*, Carts*);
 bool check(Store*, Carts*);
 void set_promo(Store*, Carts*);
 int choose_gift(Store*, Carts*);

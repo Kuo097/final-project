@@ -66,6 +66,36 @@ void add(Store *store) {
     printf("OK ADD %s %s %d\n", cid, pid, curItem->qty);
 }
 
+void close_cart(Store *store, Carts *tarCart) {
+    if (tarCart == store->first_cart) {
+        store->first_cart = tarCart->next;
+        
+        CartItem *curItem = tarCart->first_item;
+        while (curItem != NULL) {
+            CartItem *nextItem = curItem->next;
+            free(curItem);
+            curItem = nextItem;
+        }
+        free(tarCart);
+    }
+    else {
+        Carts *preCart = store->first_cart;
+        while (preCart != NULL) {
+            if (preCart->next == tarCart) break;
+            preCart = preCart->next;
+        }
+        preCart->next = tarCart->next;
+
+        CartItem *curItem = tarCart->first_item;
+        while (curItem != NULL) {
+            CartItem *nextItem = curItem->next;
+            free(curItem);
+            curItem = nextItem;
+        }
+        free(tarCart);
+    }
+}
+
 bool check(Store *store, Carts *curCart) {
     if (curCart == NULL) {
         printf("ERR NO_CART\n");
@@ -81,10 +111,12 @@ bool check(Store *store, Carts *curCart) {
         }
         if (curProd->price == -1) {
             printf("ERR NO_PRICE\n");
+            close_cart(store, curCart);
             return false;
         }
         if (curProd->qty < curItem->qty) {
             printf("ERR INSUFFICIENT %s\n", curProd->pid);
+            close_cart(store, curCart);
             return false;
         }
         curItem = curItem->next;
@@ -141,15 +173,12 @@ int choose_gift(Store *store, Carts *curCart) {//return short cnt
     else return 1;
 }
 
-//void close_cart(Store *store, Carts *tarCart)
-
 void checkout(Store *store) {
     char cid[N];
     if (scanf("%s", cid) != 1) return;
     Carts *curCart = findcart(store->first_cart, cid);
 
     if (!check(store, curCart)) {//check price and stock
-        //close_cart();//remove cart and free memory
         return;
     }
     CartItem *curItem = curCart->first_item;
@@ -209,5 +238,5 @@ void checkout(Store *store) {
     else printf("GIFT none\n");
     if (short_cnt > 0) printf("GIFT_SHORT %d\n", short_cnt);
     printf("PROFIT %d\n", curCart->total - curCart->cost - curCart->giftcost);//- giftcost
-    //close_cart(store, curCart);
+    close_cart(store, curCart);
 }

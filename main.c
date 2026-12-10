@@ -2,16 +2,14 @@
 #include <stdlib.h>
 #include <string.h>
 #include "store.h"
-#define N 20
+#define N 150
 
 int main() {
     char cmd[N] = {};
-    //build(); //build inverntory.txt //need to fix
     Store *store_data = calloc(1, sizeof(Store));
     store_data->next_batch_id = 1;
 
     while (1) {
-        //fgets(input, N, stdin);
         scanf("%s", cmd);
         if (cmp(cmd, "IMPORT")){//if no import?
             char filename[100];
@@ -49,7 +47,7 @@ int main() {
             checkout(store_data);
         }
         if (cmp(cmd, "SAVE")) {
-            char fn[100];
+            char fn[N];
             scanf("%s", fn);
             FILE *fw = fopen(fn, "w");
             if (fw == NULL) {
@@ -61,7 +59,7 @@ int main() {
             }
         }
         if (cmp(cmd, "LOAD")) {
-            char fn[100];
+            char fn[N];
             scanf("%s", fn);
             FILE *fr = fopen(fn, "r");
             if (fr == NULL) {
