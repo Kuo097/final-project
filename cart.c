@@ -34,7 +34,7 @@ Carts *findcart(Carts *curCart, char cid[]) {
 void add(Store *store) {
     char cid[N], pid[N];
     int n;
-    Product *Prod = store->first_product;
+    Product *Prod = store->first_prod;
     if (scanf("%s%s%d", cid, pid, &n) != 3) return;
     Carts *curCart = findcart(store->first_cart, cid);
 
@@ -52,7 +52,7 @@ void add(Store *store) {
         if (curItem == NULL) return;
         //check pid
         while (Prod != NULL && strcmp(Prod->pid, pid) != 0)
-            Prod = Prod->next_product;
+            Prod = Prod->next_prod;
         if (Prod == NULL) {
             printf("ERR NO_PRODUCT\n");
             free(curItem);
@@ -72,12 +72,12 @@ bool check(Store *store, Carts *curCart) {
         return false;
     }
     CartItem *curItem = curCart->first_item;
-    Product *curProd = store->first_product;
+    Product *curProd = store->first_prod;
 
     while (curItem != NULL) {
-        curProd = store->first_product;
+        curProd = store->first_prod;
         while (curProd != NULL && strcmp(curProd->pid, curItem->pid) != 0) {
-            curProd = curProd->next_product;
+            curProd = curProd->next_prod;
         }
         if (curProd->price == -1) {
             printf("ERR NO_PRICE\n");
@@ -106,12 +106,12 @@ void set_promo(Store *store, Carts *curCart) {
     }
 }
 
-int choose_gift(Store *store, Carts *curCart) {
-    if (store->first_product != NULL) {
-        Product *curProd = store->first_product;
+int choose_gift(Store *store, Carts *curCart) {//return short cnt
+    if (store->first_prod != NULL) {
+        Product *curProd = store->first_prod;
         while (curProd != NULL) {
             if (curProd->price != -1 && curProd->qty > 0) break;
-            curProd = curProd->next_product;
+            curProd = curProd->next_prod;
         }
         if (curProd == NULL) return 1;//gift_short++;
         int x = curProd->price - curProd->head->cost;
@@ -122,7 +122,7 @@ int choose_gift(Store *store, Carts *curCart) {
                 x = curProd->price - curProd->head->cost;
                 giftProd = curProd;
             }
-            curProd = curProd->next_product;
+            curProd = curProd->next_prod;
         }
         Batch *curBatch = giftProd->head;
         printf("GIFT %s @%d\n", giftProd->pid, curBatch->cost);
@@ -133,6 +133,7 @@ int choose_gift(Store *store, Carts *curCart) {
         curBatch->qty--;
         if (curBatch->qty == 0) {
             giftProd->head = curBatch->next_batch;
+            store->batch_cnt--;
             free(curBatch);
         }
         return 0;
@@ -140,23 +141,25 @@ int choose_gift(Store *store, Carts *curCart) {
     else return 1;
 }
 
+//void close_cart(Store *store, Carts *tarCart)
+
 void checkout(Store *store) {
     char cid[N];
     if (scanf("%s", cid) != 1) return;
     Carts *curCart = findcart(store->first_cart, cid);
-    CartItem *curItem = curCart->first_item;
-    Product *curProd = store->first_product;
 
     if (!check(store, curCart)) {//check price and stock
         //close_cart();//remove cart and free memory
         return;
     }
+    CartItem *curItem = curCart->first_item;
+    Product *curProd = store->first_prod;
     printf("RECEIPT %s\n", cid);
     if (store->promo != NULL) set_promo(store, curCart);
     while (curItem != NULL){
-        curProd = store->first_product;
+        curProd = store->first_prod;
         while (curProd != NULL && strcmp(curProd->pid, curItem->pid) != 0) {
-            curProd = curProd->next_product;
+            curProd = curProd->next_prod;
         }
         int qty = curItem->qty;
         while (qty > 0) {
@@ -184,6 +187,7 @@ void checkout(Store *store) {
             }
             if (curBatch->qty == 0) {
                 curProd->head = curBatch->next_batch;
+                store->batch_cnt--;
                 free(curBatch);
             }
         }
@@ -205,6 +209,5 @@ void checkout(Store *store) {
     else printf("GIFT none\n");
     if (short_cnt > 0) printf("GIFT_SHORT %d\n", short_cnt);
     printf("PROFIT %d\n", curCart->total - curCart->cost - curCart->giftcost);//- giftcost
-    //close_cart();//remove cart and free memory
-
+    //close_cart(store, curCart);
 }

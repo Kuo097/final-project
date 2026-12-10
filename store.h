@@ -10,40 +10,39 @@ typedef struct batch {
 }Batch;
 
 typedef struct product {
-    char pid[16], name[32];
+    char pid[20], name[40];
     int qty, price, value;
-    struct product *next_product;
+    struct product *next_prod;
     Batch *head;
     Batch *tail;
 }Product;
 
 typedef struct cart_item {
-    char pid[16];
+    char pid[20];
     int qty, subtotal, p;
     struct cart_item *next;
 } CartItem;
 
 typedef struct cart {
-    char cid[16];
+    char cid[20];
     int total, cost, giftcost;
     CartItem *first_item;
     struct cart *next;
 }Carts;
 
 typedef struct promo{
-    char pidA[16], pidB[16];
+    char pidA[20], pidB[20];
     int n, p;
 }Promo;
 
 typedef struct store {
-    int SKU_cnt, cart_cnt, next_batch_id;
+    int SKU_cnt, cart_cnt, batch_cnt, next_batch_id;
     int revenue, cogs, giftcost;
-    Product *first_product;
+    Product *first_prod, *last_prod;
     Carts *first_cart;
     Promo *promo;
 }Store;
 
-void init(Store*);
 bool cmp(const char*, const char*);
 void insert_prod(Product**, Product*);
 void add_batch(Product*, Batch*);
@@ -58,7 +57,8 @@ bool check(Store*, Carts*);
 void set_promo(Store*, Carts*);
 int choose_gift(Store*, Carts*);
 void checkout(Store*);
-void build();
+void save(FILE*, Store*);
+void load(FILE*, Store*);
 void quit();
 void freeAll(Store*);
 

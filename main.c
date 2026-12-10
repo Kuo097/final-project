@@ -8,7 +8,7 @@ int main() {
     char cmd[N] = {};
     //build(); //build inverntory.txt //need to fix
     Store *store_data = calloc(1, sizeof(Store));
-    init(store_data);
+    store_data->next_batch_id = 1;
 
     while (1) {
         //fgets(input, N, stdin);
@@ -49,18 +49,36 @@ int main() {
             checkout(store_data);
         }
         if (cmp(cmd, "SAVE")) {
-            //save(); //undone
+            char fn[100];
+            scanf("%s", fn);
+            FILE *fw = fopen(fn, "w");
+            if (fw == NULL) {
+                puts("ERR FILE_OPEN");
+            } else {
+                save(fw, store_data); // not done
+                fclose(fw);
+                puts("OK SAVE");
+            }
         }
         if (cmp(cmd, "LOAD")) {
-            //load(); //undone
+            char fn[100];
+            scanf("%s", fn);
+            FILE *fr = fopen(fn, "r");
+            if (fr == NULL) {
+                puts("ERR FILE_OPEN");
+            } else {
+                freeAll(store_data);
+                memset(store_data, 0, sizeof(Store));
+                load(fr, store_data); // not done
+                fclose(fr);
+                puts("OK LOAD");
+            }
         }
         if (cmp(cmd, "QUIT")) {
-            quit(); //
-            //free();
+            quit();
             freeAll(store_data);
+            free(store_data);
             return 0;
         }
     }
-    freeAll(store_data);
-    return 0;
 }
