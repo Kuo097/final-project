@@ -13,28 +13,20 @@ bool cmp(const char *s1, const char *s2) {
         return false;
 }
 //---for import()--------------------------------------------------
-/* bool inlist(Product *firstProd, char pid[]) {
-    Product *curProd = firstProd;
-    while (curProd != NULL) {
-        if (cmp(pid, curProd->pid)) return true;
-        curProd = curProd->next_product;
-    }
-    return false;
-} */
 
 void insert_prod(Product **head, Product *newProd) {
     Product **pp = head;
     while (*pp != NULL && strcmp((*pp)->pid, newProd->pid) < 0) {
-        pp = &(*pp)->next_prod;
+        pp = &(*pp)->next;
     }
-    newProd->next_prod = *pp;
+    newProd->next = *pp;
     *pp = newProd;
 }//why need double pointer because transfer
 
-void add_batch(Product *curProd, Batch *newBatch) {//add to tail
-    if (curProd->tail == NULL) curProd->head = newBatch;
-    else curProd->tail->next_batch = newBatch;
-    curProd->tail = newBatch;
+void add_batch(Product *curProd, Batch *newBatch) {//add to tail_batch
+    if (curProd->tail_batch == NULL) curProd->head_batch = newBatch;
+    else curProd->tail_batch->next = newBatch;
+    curProd->tail_batch = newBatch;
     curProd->qty += newBatch->qty;
     curProd->value += newBatch->qty * newBatch->cost;
 }
@@ -79,7 +71,7 @@ void import(FILE *fr, Store *store) {
 
         Prod = store->first_prod;
         while (Prod != NULL && strcmp(Prod->pid, line) != 0)
-            Prod = Prod->next_prod;
+            Prod = Prod->next;
 
         if (Prod == NULL) {
             Prod = calloc(1, sizeof(Product));
@@ -105,20 +97,20 @@ void query(Store *store) {
     Product *curProd = store->first_prod;
     if (scanf("%s", pid) != 1) return;
     while (curProd != NULL) {//strcmp < 0 effectiveness
-        Batch *curBatch = curProd->head;
+        Batch *curBatch = curProd->head_batch;
         if (cmp(pid, curProd->pid)) {//PrintQuery();
             printf("QUERY %s %s price=", curProd->pid, curProd->name);
             if (curProd->price == -1) printf("none "); //defined price = -1
             else printf("%d ", curProd->price);
             printf("stock=%d\n", curProd->qty);
-            curBatch = curProd->head;
+            curBatch = curProd->head_batch;
             while (curBatch != NULL) {
                 printf("  #%d qty=%d cost=%d\n", curBatch->batch_id, curBatch->qty, curBatch->cost);
-                curBatch = curBatch->next_batch;
+                curBatch = curBatch->next;
             }
             return;
         }
-        curProd = curProd->next_prod;
+        curProd = curProd->next;
     }
     printf("ERR NO_PRODUCT\n");
 }
@@ -134,7 +126,7 @@ void price(Store *store) {//bug
             printf("OK PRICE %s %d\n", pid, price);
             return;
         }
-        curProd = curProd->next_prod;
+        curProd = curProd->next;
     }
     printf("ERR NO_PRODUCT\n");
 }
@@ -145,7 +137,7 @@ void report(Store *store) {
     while (curProd != NULL) {
         if (curProd->qty > 0)
             printf("  %s stock=%d value=%d\n", curProd->pid, curProd->qty, curProd->value);
-        curProd = curProd->next_prod;
+        curProd = curProd->next;
     }
     printf("REVENUE %d\n", store->revenue);
     printf("COGS %d\n", store->cogs);
@@ -161,7 +153,7 @@ void save(FILE *fw, Store *store) {
     while (curProd != NULL) {
         fprintf(fw, "%s %d\n", curProd->pid, curProd->price);
         fprintf(fw, "%s\n", curProd->name);
-        curProd = curProd->next_prod;
+        curProd = curProd->next;
     }
 
     fprintf(fw, "PROMO ");
@@ -176,14 +168,14 @@ void save(FILE *fw, Store *store) {
     fprintf(fw, "BATCHES %d\n", store->batch_cnt);
     curProd = store->first_prod;
     while (curProd != NULL) {
-        Batch *curBatch = curProd->head;
+        Batch *curBatch = curProd->head_batch;
         if (curProd->qty > 0) {
             while (curBatch != NULL) {
                 fprintf(fw, "%s %d %d %d\n", curProd->pid, curBatch->batch_id, curBatch->qty, curBatch->cost);
-                curBatch = curBatch->next_batch;
+                curBatch = curBatch->next;
             }
         }
-        curProd = curProd->next_prod;
+        curProd = curProd->next;
     }   
 
 }
@@ -202,7 +194,7 @@ void load(FILE *fr, Store *store) {
             strcpy(newProd->name, line);
 
             if (store->last_prod == NULL) store->first_prod = newProd;
-            else store->last_prod->next_prod = newProd;
+            else store->last_prod->next = newProd;
             store->last_prod = newProd;
         }
     }
@@ -223,7 +215,7 @@ void load(FILE *fr, Store *store) {
             fscanf(fr, "%s%d%d%d", pid, &newBatch->batch_id, &newBatch->qty, &newBatch->cost);
             Product *curProd = store->first_prod;
             while (curProd != NULL && strcmp(curProd->pid, pid) != 0)
-                curProd = curProd->next_prod;
+                curProd = curProd->next;
             add_batch(curProd, newBatch);
         }
     }
@@ -233,13 +225,23 @@ void quit() {
     printf("BYE\n");
 }
 
+void del_cart(Carts *tarCart) {
+    CartItem *curItem = tarCart->first_item;
+    while (curItem != NULL) {
+        CartItem *nextItem = curItem->next;
+        free(curItem);
+        curItem = nextItem;
+    }
+    free(tarCart);
+}
+
 void freeAll(Store *store) {
     Product *curProd = store->first_prod;
     while (curProd != NULL) {
-        Product *nextProd = curProd->next_prod;
-        Batch *curBatch = curProd->head;
+        Product *nextProd = curProd->next;
+        Batch *curBatch = curProd->head_batch;
         while (curBatch != NULL) {
-            Batch *nextBatch = curBatch->next_batch;
+            Batch *nextBatch = curBatch->next;
             free(curBatch);
             curBatch = nextBatch;
         }
@@ -250,13 +252,7 @@ void freeAll(Store *store) {
     Carts *curCart = store->first_cart;
     while (curCart != NULL) {
         Carts *nextCart = curCart->next;
-        CartItem *curItem = curCart->first_item;
-        while (curItem != NULL) {
-            CartItem *nextItem = curItem->next;
-            free(curItem);
-            curItem = nextItem;
-        }
-        free(curCart);
+        del_cart(curCart);
         curCart = nextCart;
     }
 

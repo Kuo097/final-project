@@ -17,8 +17,8 @@ void cart(Store *store) {
     printf("OK CART %s\n", cid);
 }
 
-void insert_item(CartItem **head, CartItem *newItem) {
-    CartItem **pp = head;
+void insert_item(CartItem **head_batch, CartItem *newItem) {
+    CartItem **pp = head_batch;
     while (*pp != NULL && strcmp((*pp)->pid, newItem->pid) < 0)
         pp = &(*pp)->next;
     newItem->next = *pp;
@@ -52,7 +52,7 @@ void add(Store *store) {
         if (curItem == NULL) return;
         //check pid
         while (Prod != NULL && strcmp(Prod->pid, pid) != 0)
-            Prod = Prod->next_prod;
+            Prod = Prod->next;
         if (Prod == NULL) {
             printf("ERR NO_PRODUCT\n");
             free(curItem);
@@ -69,14 +69,7 @@ void add(Store *store) {
 void close_cart(Store *store, Carts *tarCart) {
     if (tarCart == store->first_cart) {
         store->first_cart = tarCart->next;
-        
-        CartItem *curItem = tarCart->first_item;
-        while (curItem != NULL) {
-            CartItem *nextItem = curItem->next;
-            free(curItem);
-            curItem = nextItem;
-        }
-        free(tarCart);
+        del_cart(tarCart);
     }
     else {
         Carts *preCart = store->first_cart;
@@ -85,14 +78,7 @@ void close_cart(Store *store, Carts *tarCart) {
             preCart = preCart->next;
         }
         preCart->next = tarCart->next;
-
-        CartItem *curItem = tarCart->first_item;
-        while (curItem != NULL) {
-            CartItem *nextItem = curItem->next;
-            free(curItem);
-            curItem = nextItem;
-        }
-        free(tarCart);
+        del_cart(tarCart);
     }
 }
 
@@ -107,7 +93,7 @@ bool check(Store *store, Carts *curCart) {
     while (curItem != NULL) {
         curProd = store->first_prod;
         while (curProd != NULL && strcmp(curProd->pid, curItem->pid) != 0) {
-            curProd = curProd->next_prod;
+            curProd = curProd->next;
         }
         if (curProd->price == -1) {
             printf("ERR NO_PRICE\n");
@@ -130,12 +116,21 @@ void set_promo(Store *store, Carts *curCart) {
     while (curItem != NULL && strcmp(curItem->pid, pro->pidA)) {
         curItem = curItem->next;
     }
+    if (curItem == NULL) return;
     if (curItem->qty >= pro->n) {
         while (curItem2 != NULL && strcmp(curItem2->pid, pro->pidB)) {
             curItem2 = curItem2->next;
         }
+        if (curItem2 == NULL) return;
         curItem2->p = pro->p;
     }
+}
+
+void del_batch(Store *store, Product *prod, Batch *batch) {
+    prod->head_batch = batch->next;
+    if (batch->next == NULL) prod->tail_batch = NULL;
+    store->batch_cnt--;
+    free(batch);
 }
 
 int choose_gift(Store *store, Carts *curCart) {//return short cnt
@@ -143,31 +138,29 @@ int choose_gift(Store *store, Carts *curCart) {//return short cnt
         Product *curProd = store->first_prod;
         while (curProd != NULL) {
             if (curProd->price != -1 && curProd->qty > 0) break;
-            curProd = curProd->next_prod;
+            curProd = curProd->next;
         }
-        if (curProd == NULL) return 1;//gift_short++;
-        int x = curProd->price - curProd->head->cost;
+        if (curProd == NULL) return 1;//gift_short++
+
+        int x = curProd->price - curProd->head_batch->cost;
         Product *giftProd = curProd;
         while (curProd != NULL) {
             if (curProd->price == -1 || curProd->qty == 0);
-            else if (curProd->price - curProd->head->cost < x) {
-                x = curProd->price - curProd->head->cost;
+            else if (curProd->price - curProd->head_batch->cost < x) {
+                x = curProd->price - curProd->head_batch->cost;
                 giftProd = curProd;
             }
-            curProd = curProd->next_prod;
+            curProd = curProd->next;
         }
-        Batch *curBatch = giftProd->head;
+
+        Batch *curBatch = giftProd->head_batch;
         printf("GIFT %s @%d\n", giftProd->pid, curBatch->cost);
-        curCart->giftcost += curBatch->cost;
+        curCart->giftcost += curBatch->cost;//update the data-----------//
         store->giftcost += curBatch->cost;
         giftProd->value -= curBatch->cost;
         giftProd->qty--;
-        curBatch->qty--;
-        if (curBatch->qty == 0) {
-            giftProd->head = curBatch->next_batch;
-            store->batch_cnt--;
-            free(curBatch);
-        }
+        curBatch->qty--;//----------------------------------------------//
+        if (curBatch->qty == 0) del_batch(store, giftProd, curBatch);
         return 0;
     }
     else return 1;
@@ -184,15 +177,15 @@ void checkout(Store *store) {
     CartItem *curItem = curCart->first_item;
     Product *curProd = store->first_prod;
     printf("RECEIPT %s\n", cid);
-    if (store->promo != NULL) set_promo(store, curCart);
     while (curItem != NULL){
+        if (store->promo != NULL) set_promo(store, curCart);
         curProd = store->first_prod;
         while (curProd != NULL && strcmp(curProd->pid, curItem->pid) != 0) {
-            curProd = curProd->next_prod;
+            curProd = curProd->next;
         }
         int qty = curItem->qty;
         while (qty > 0) {
-            Batch *curBatch = curProd->head;
+            Batch *curBatch = curProd->head_batch;
             if (curBatch->qty - qty >= 0) {
                 curProd->value -= curBatch->cost * qty;//report() to recompute? or seperate?
                 curProd->qty -= qty;
@@ -214,19 +207,16 @@ void checkout(Store *store) {
                 curProd->qty -= curBatch->qty;
                 curBatch->qty = 0;
             }
-            if (curBatch->qty == 0) {
-                curProd->head = curBatch->next_batch;
-                store->batch_cnt--;
-                free(curBatch);
-            }
+            if (curBatch->qty == 0) del_batch(store, curProd, curBatch);
         }
         curItem = curItem->next;
     }
     
-    store->revenue += curCart->total;
+    store->revenue += curCart->total; //store->giftcost are added in choose gift
     store->cogs += curCart->cost;
     printf("TOTAL %d\n", curCart->total);
     printf("COST %d\n", curCart->cost);
+
     int short_cnt = 0;
     if (curCart->total >= 1000) {
         int x = curCart->total;
@@ -234,9 +224,11 @@ void checkout(Store *store) {
             short_cnt += choose_gift(store, curCart);
             x -= 1000;
         }
+        if (short_cnt == curCart->total / 1000) printf("GIFT none\n");
+        if (short_cnt > 0) printf("GIFT_SHORT %d\n", short_cnt);
     }
     else printf("GIFT none\n");
-    if (short_cnt > 0) printf("GIFT_SHORT %d\n", short_cnt);
+
     printf("PROFIT %d\n", curCart->total - curCart->cost - curCart->giftcost);//- giftcost
     close_cart(store, curCart);
 }

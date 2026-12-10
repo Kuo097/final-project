@@ -12,7 +12,7 @@ int main() {
     while (1) {
         scanf("%s", cmd);
         if (cmp(cmd, "IMPORT")){//if no import?
-            char filename[100];
+            char filename[N];
             scanf("%s", filename);
             FILE *fr = fopen(filename, "r");
             if (fr == NULL) {
@@ -34,6 +34,7 @@ int main() {
         if (cmp(cmd, "PROMO")) {
             Promo *pro = calloc(1, sizeof(Promo));
             scanf("%s%d%s%d", pro->pidA, &pro->n, pro->pidB, &pro->p);
+            if (store_data->promo != NULL) free(store_data->promo);
             store_data->promo = pro;
             printf("OK PROMO\n");
         }

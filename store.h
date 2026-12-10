@@ -6,15 +6,15 @@
 
 typedef struct batch {
     int batch_id, cost, qty;
-    struct batch *next_batch;
+    struct batch *next;
 }Batch;
 
 typedef struct product {
     char pid[20], name[40];
     int qty, price, value;
-    struct product *next_prod;
-    Batch *head;
-    Batch *tail;
+    struct product *next;
+    Batch *head_batch;
+    Batch *tail_batch;
 }Product;
 
 typedef struct cart_item {
@@ -50,17 +50,20 @@ void import(FILE*, Store*);
 void query(Store*);
 void price(Store*);
 void report(Store*);
+
 void cart(Store*);
 Carts *findcart(Carts*, char[]);
 void add(Store*);
 void close_cart(Store*, Carts*);
 bool check(Store*, Carts*);
 void set_promo(Store*, Carts*);
+void del_batch(Store*, Product*, Batch*);
 int choose_gift(Store*, Carts*);
 void checkout(Store*);
 void save(FILE*, Store*);
 void load(FILE*, Store*);
 void quit();
+void del_cart(Carts*);
 void freeAll(Store*);
 
 #endif
