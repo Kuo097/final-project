@@ -1,8 +1,8 @@
 #ifndef __STORE_H__
 #define __STORE_H__
 #include <stdio.h>
-#include <stdlib.h>
 #include <stdbool.h>
+#include <stdlib.h>
 
 typedef struct batch {
     int batch_id, cost, qty;

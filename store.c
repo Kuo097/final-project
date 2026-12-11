@@ -35,7 +35,7 @@ void add_batch(Product *curProd, Batch *newBatch) {//add to tail_batch
 void import(FILE *fr, Store *store) {
     int cnt = 0;
     char line[M], temp[M];
-    Product *Prod, *tempProd;
+    Product *curProd, *tempProd;
     Batch *newBatch;
     while (fgets(line, M, fr) != NULL) {
         store->batch_cnt++;
@@ -69,23 +69,23 @@ void import(FILE *fr, Store *store) {
         newBatch->batch_id = store->next_batch_id;
         store->next_batch_id++;
 
-        Prod = store->first_prod;
-        while (Prod != NULL && strcmp(Prod->pid, line) != 0)
-            Prod = Prod->next;
+        curProd = store->first_prod;
+        while (curProd != NULL && strcmp(curProd->pid, line) != 0)
+            curProd = curProd->next;
 
-        if (Prod == NULL) {
-            Prod = calloc(1, sizeof(Product));
+        if (curProd == NULL) {
+            curProd = calloc(1, sizeof(Product));
             store->SKU_cnt++;
-            if (Prod == NULL) {//calloc failed
+            if (curProd == NULL) {//calloc failed
                 free(newBatch);
                 exit(1);
             }
-            strcpy(Prod->pid, tempProd->pid);
-            strcpy(Prod->name, tempProd->name);
-            Prod->price = -1;
-            insert_prod(&store->first_prod, Prod);
+            strcpy(curProd->pid, tempProd->pid);
+            strcpy(curProd->name, tempProd->name);
+            curProd->price = -1;
+            insert_prod(&store->first_prod, curProd);
         }
-        add_batch(Prod, newBatch);
+        add_batch(curProd, newBatch);
         cnt++;
         free(tempProd);
     }

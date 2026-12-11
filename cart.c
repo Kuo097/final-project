@@ -49,7 +49,7 @@ void add(Store *store) {
 
     if (curItem == NULL) {
         curItem = calloc(1, sizeof(CartItem));//qty = 0
-        if (curItem == NULL) return;
+        if (curItem == NULL) exit(1);
         //check pid
         while (Prod != NULL && strcmp(Prod->pid, pid) != 0)
             Prod = Prod->next;
@@ -187,11 +187,13 @@ void checkout(Store *store) {
         while (qty > 0) {
             Batch *curBatch = curProd->head_batch;
             if (curBatch->qty - qty >= 0) {
-                curProd->value -= curBatch->cost * qty;//report() to recompute? or seperate?
+                curBatch->qty -= qty;//take stock
+
+                curProd->value -= curBatch->cost * qty;
                 curProd->qty -= qty;
-                curBatch->qty -= qty;
                 curItem->subtotal += curProd->price * qty;
                 curCart->cost += curBatch->cost * qty;
+                
                 printf("  %s x%d @%d ", curProd->pid, curItem->qty, curProd->price);
                 curItem->subtotal = ((curItem->subtotal * curItem->p + 50) / 100);
                 if (curItem->p < 100) printf("*%d%% ", curItem->p);
@@ -201,11 +203,12 @@ void checkout(Store *store) {
             }
             else {
                 qty -= curBatch->qty;
-                curItem->subtotal += curProd->price * curBatch->qty;
-                curCart->cost += curBatch->cost * curBatch->qty;
+                curBatch->qty = 0;
+
                 curProd->value -= curBatch->cost * curBatch->qty;
                 curProd->qty -= curBatch->qty;
-                curBatch->qty = 0;
+                curItem->subtotal += curProd->price * curBatch->qty;
+                curCart->cost += curBatch->cost * curBatch->qty;
             }
             if (curBatch->qty == 0) del_batch(store, curProd, curBatch);
         }

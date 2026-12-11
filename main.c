@@ -7,6 +7,7 @@
 int main() {
     char cmd[N] = {};
     Store *store_data = calloc(1, sizeof(Store));
+    if (store_data == NULL) exit(1);
     store_data->next_batch_id = 1;
 
     while (1) {
@@ -33,6 +34,7 @@ int main() {
         }
         if (cmp(cmd, "PROMO")) {
             Promo *pro = calloc(1, sizeof(Promo));
+            if (pro == NULL) exit(1);
             scanf("%s%d%s%d", pro->pidA, &pro->n, pro->pidB, &pro->p);
             if (store_data->promo != NULL) free(store_data->promo);
             store_data->promo = pro;
