@@ -203,12 +203,13 @@ void checkout(Store *store) {
             }
             else {
                 qty -= curBatch->qty;
-                curBatch->qty = 0;
-
+                
                 curProd->value -= curBatch->cost * curBatch->qty;
                 curProd->qty -= curBatch->qty;
                 curItem->subtotal += curProd->price * curBatch->qty;
                 curCart->cost += curBatch->cost * curBatch->qty;
+                
+                curBatch->qty = 0;
             }
             if (curBatch->qty == 0) del_batch(store, curProd, curBatch);
         }
